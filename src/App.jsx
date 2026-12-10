@@ -278,7 +278,7 @@ function SessionIntro({ onComplete }) {
     const timeline = anime.timeline({ easing: 'easeOutExpo' })
       .add({ targets: '.session-intro-fog', opacity: [0, 0.7], scale: [1.08, 1], duration: 900 })
       .add({ targets: '.session-intro-particle', opacity: [0, 1], scale: [0.2, 1], boxShadow: ['0 0 0 rgba(139,92,246,0)', '0 0 32px rgba(139,92,246,.9)'], duration: 800 }, '-=350')
-      .add({ targets: '.session-intro-symbol', opacity: [1, 1], rotate: [0, 360], scale: [0.72, 1], duration: 1200 }, '-=500')
+      .add({ targets: '.session-intro-symbol', opacity: [0, 1], scale: [0.82, 1], duration: 1100 }, '-=500')
       .add({ targets: '.session-intro-title', opacity: [0, 1], translateY: [18, 0], letterSpacing: ['.08em', '.18em'], duration: 900 }, '-=650')
       .add({ targets: '.session-intro-subtitle', opacity: [0, 1], translateY: [10, 0], duration: 700 }, '-=550')
       .add({ targets: '.session-intro-actions', opacity: [0, 1], duration: 500 }, '-=350');
@@ -322,11 +322,7 @@ function SessionIntro({ onComplete }) {
     <div className="session-intro-fog" />
     <div className="session-intro-particle" />
     <div className="session-intro-symbol" aria-hidden="true">
-      <svg viewBox="0 0 120 120">
-        <circle cx="60" cy="60" r="48" />
-        <path d="M60 18 99 92H21Z" />
-        <circle cx="60" cy="60" r="9" />
-      </svg>
+      <img src="/logo.png" alt="" className="session-intro-logo" />
       <span className="symbol-sweep" />
     </div>
     <h1 className="session-intro-title">INDIA PARANORMAL EXPLORER</h1>
