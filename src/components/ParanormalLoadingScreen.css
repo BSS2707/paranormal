@@ -1,0 +1,143 @@
+.paranormal-loader-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #050505;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  opacity: 1;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+
+.paranormal-loader-screen.is-exiting {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.paranormal-loader-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 48%,
+    transparent 20%,
+    rgba(5, 5, 5, 0.72) 70%,
+    #050505 100%
+  );
+}
+
+.paranormal-loader-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(216, 213, 206, 0.16) 0px,
+    rgba(216, 213, 206, 0.16) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.paranormal-loader-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 460px;
+}
+
+.paranormal-loader-gif-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.paranormal-loader-gif {
+  width: auto;
+  height: auto;
+  max-width: min(260px, 68vw);
+  max-height: 36vh;
+  object-fit: contain;
+  display: block;
+  /* Invert white background to pure black and blend out with screen so only the bat remains */
+  filter: invert(1) contrast(1.4);
+  mix-blend-mode: screen;
+}
+
+.paranormal-loader-fallback {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid rgba(117, 29, 36, 0.85);
+  border-top-color: #d8d5ce;
+  animation: loaderSpin 1.1s linear infinite;
+}
+
+@keyframes loaderSpin {
+  to { transform: rotate(360deg); }
+}
+
+.paranormal-loader-title {
+  margin: 0;
+  font-family: var(--gothic);
+  font-size: clamp(22px, 3.6vw, 32px);
+  letter-spacing: 0.22em;
+  color: #d8d5ce;
+  font-weight: 500;
+}
+
+.paranormal-loader-subtitle {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: #91a58c;
+}
+
+.paranormal-loader-status {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: #777777;
+}
+
+.paranormal-loader-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.paranormal-loader-bar {
+  width: min(240px, 68vw);
+  height: 2px;
+  background: rgba(216, 213, 206, 0.16);
+  overflow: hidden;
+}
+
+.paranormal-loader-bar-fill {
+  height: 100%;
+  background: #d8d5ce;
+  transition: width 0.06s linear;
+}
+
+.paranormal-loader-number {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #d8d5ce;
+  font-variant-numeric: tabular-nums;
+}
