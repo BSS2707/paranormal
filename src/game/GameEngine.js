@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import {
   AI_WAYPOINTS,
   CHAPTERS,
+  GUN_AMMO_PER_PICKUP,
   JOURNAL_NOTES,
+  MAX_GUN_AMMO,
   RUNE_SYMBOLS,
   TARGET_RUNE_SEQUENCE,
   TRUTH_FRAGMENTS,
@@ -503,6 +505,10 @@ export class HorrorGameEngine {
     if (nearest.type === 'pickup') {
       const p = this.world.pickups.find((it) => it.id === nearest.pickupId);
       if (!p || p.collected || p.locked) return;
+      if (p.kind === 'ammo' && this.state.gunAmmo >= MAX_GUN_AMMO) {
+        this.callbacks.onSubtitle('Ammo is already full.');
+        return;
+      }
       p.collected = true;
       p.group.visible = false;
       this.state.collectedPickups.push(p.id);
@@ -517,6 +523,11 @@ export class HorrorGameEngine {
         this.state.battery = Math.min(100, this.state.battery + 45);
         gameAudio.playPickup('battery');
         this.callbacks.onSubtitle('Battery Cell collected (+45% Torch Power).');
+      } else if (p.kind === 'ammo') {
+        const ammoAdded = Math.min(GUN_AMMO_PER_PICKUP, MAX_GUN_AMMO - this.state.gunAmmo);
+        this.state.gunAmmo += ammoAdded;
+        gameAudio.playPickup('ammo');
+        this.callbacks.onSubtitle(`Ammo collected (+${ammoAdded}). ${this.state.gunAmmo} shot${this.state.gunAmmo === 1 ? '' : 's'} remaining.`);
       } else if (p.kind === 'bandage') {
         this.state.bandages += 1;
         gameAudio.playPickup('bandage');

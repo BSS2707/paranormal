@@ -1,6 +1,9 @@
 export const SAVE_STORAGE_KEY = 'pranormal-boy-save-v1';
 export const SETTINGS_STORAGE_KEY = 'pranormal-boy-settings-v1';
 
+export const MAX_GUN_AMMO = 6;
+export const GUN_AMMO_PER_PICKUP = 2;
+
 export const DEFAULT_SETTINGS = {
   graphicsQuality: 'medium', // 'low' | 'medium' | 'high'
   masterVolume: 0.75,

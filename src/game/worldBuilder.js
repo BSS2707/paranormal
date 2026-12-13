@@ -511,6 +511,9 @@ export function buildHauntedWorld(scene, graphicsQuality = 'high') {
       mesh = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.045, 8, 16), mat);
     } else if (kind === 'battery') {
       mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.26, 10), mat);
+    } else if (kind === 'ammo') {
+      mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.3, 8), mat);
+      mesh.rotation.z = Math.PI * 0.5;
     } else if (kind === 'bandage') {
       mesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.24), mat);
     } else if (kind === 'fragment') {
@@ -581,6 +584,11 @@ export function buildHauntedWorld(scene, graphicsQuality = 'high') {
   spawnPickup({ id: 'bat_2', kind: 'battery', label: 'Battery Cell', x: -5.2, y: 0.45, z: 11.8, color: 0x38bdf8 });
   spawnPickup({ id: 'bat_3', kind: 'battery', label: 'Battery Cell', x: 19.6, y: 0.45, z: 2.6, color: 0x38bdf8 });
   spawnPickup({ id: 'bat_4', kind: 'battery', label: 'Battery Cell', x: 11.0, y: 0.45, z: -28.0, color: 0x38bdf8 });
+
+  // Ammunition for the one-shot firearm
+  spawnPickup({ id: 'ammo_1', kind: 'ammo', label: 'Ammo Pack (+2)', x: 14.2, y: 0.48, z: 22.2, color: 0xf59e0b });
+  spawnPickup({ id: 'ammo_2', kind: 'ammo', label: 'Ammo Pack (+2)', x: 5.2, y: 0.48, z: 8.8, color: 0xf59e0b });
+  spawnPickup({ id: 'ammo_3', kind: 'ammo', label: 'Ammo Pack (+2)', x: 10.2, y: 0.48, z: -28.2, color: 0xf59e0b });
 
   // Bandages
   spawnPickup({ id: 'med_1', kind: 'bandage', label: 'First Aid Bandage', x: -20.2, y: 0.45, z: 11.5, color: 0xef4444 });

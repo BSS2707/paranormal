@@ -2,7 +2,9 @@ import {
   AI_WAYPOINTS,
   CHAPTERS,
   DOOR_SPECS,
+  GUN_AMMO_PER_PICKUP,
   JOURNAL_NOTES,
+  MAX_GUN_AMMO,
   RUNE_SYMBOLS,
   TARGET_RUNE_SEQUENCE,
   TRUTH_FRAGMENTS,
@@ -202,6 +204,9 @@ export class HorrorGame2DEngine {
       { id: 'bat_2', kind: 'battery', label: 'Battery Cell', x: -5.2, z: 11.8, color: '#38bdf8' },
       { id: 'bat_3', kind: 'battery', label: 'Battery Cell', x: 19.6, z: 2.6, color: '#38bdf8' },
       { id: 'bat_4', kind: 'battery', label: 'Battery Cell', x: 11.0, z: -28.0, color: '#38bdf8' },
+      { id: 'ammo_1', kind: 'ammo', label: 'Ammo Pack (+2)', x: 14.2, z: 22.2, color: '#f59e0b' },
+      { id: 'ammo_2', kind: 'ammo', label: 'Ammo Pack (+2)', x: 5.2, z: 8.8, color: '#f59e0b' },
+      { id: 'ammo_3', kind: 'ammo', label: 'Ammo Pack (+2)', x: 10.2, z: -28.2, color: '#f59e0b' },
       { id: 'med_1', kind: 'bandage', label: 'First Aid Bandage', x: -20.2, z: 11.5, color: '#ef4444' },
       { id: 'med_2', kind: 'bandage', label: 'First Aid Bandage', x: 10.6, z: -13.6, color: '#ef4444' },
       { id: 'med_3', kind: 'bandage', label: 'First Aid Bandage', x: -11.0, z: -28.0, color: '#ef4444' },
@@ -543,6 +548,10 @@ export class HorrorGame2DEngine {
     if (nearest.type === 'pickup') {
       const p = this.pickups.find((x) => x.id === nearest.pickupId);
       if (!p || p.collected || p.locked) return;
+      if (p.kind === 'ammo' && this.state.gunAmmo >= MAX_GUN_AMMO) {
+        this.callbacks.onSubtitle('Ammo is already full.');
+        return;
+      }
       p.collected = true;
       this.state.collectedPickups.push(p.id);
       if (p.kind === 'key') {
@@ -555,6 +564,11 @@ export class HorrorGame2DEngine {
         this.state.battery = Math.min(100, this.state.battery + 45);
         gameAudio.playPickup('battery');
         this.callbacks.onSubtitle('Battery Cell collected (+45% Torch Power).');
+      } else if (p.kind === 'ammo') {
+        const ammoAdded = Math.min(GUN_AMMO_PER_PICKUP, MAX_GUN_AMMO - this.state.gunAmmo);
+        this.state.gunAmmo += ammoAdded;
+        gameAudio.playPickup('ammo');
+        this.callbacks.onSubtitle(`Ammo collected (+${ammoAdded}). ${this.state.gunAmmo} shot${this.state.gunAmmo === 1 ? '' : 's'} remaining.`);
       } else if (p.kind === 'bandage') {
         this.state.bandages += 1;
         gameAudio.playPickup('bandage');
