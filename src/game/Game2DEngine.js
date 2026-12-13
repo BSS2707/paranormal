@@ -253,6 +253,7 @@ export class HorrorGame2DEngine {
       collectedPickups: [],
       hitsTaken: 0,
       playTimeSec: 0,
+      gunAmmo: 1,
     };
 
     this.playerPos = { x: 0, z: 29.5 };
@@ -273,6 +274,8 @@ export class HorrorGame2DEngine {
     this.aiTarget = { x: 0, z: 2 };
     this.aiPatrolIndex = 0;
     this.aiSearchTimer = 0;
+    this.ghostStunTimer = 0;
+    this.stunnedAiState = 'PATROL';
     this.spottedWhileEntering = false;
 
     this.lightningTimer = 8;
@@ -396,6 +399,7 @@ export class HorrorGame2DEngine {
       openDoors: this.state.openDoors,
       collectedPickups: this.state.collectedPickups,
       hitsTaken: this.state.hitsTaken,
+      gunAmmo: this.state.gunAmmo,
       playTimeSec: Math.round(this.state.playTimeSec),
       playerPos: { x: this.playerPos.x, z: this.playerPos.z, yaw: 0 },
     });
@@ -484,6 +488,39 @@ export class HorrorGame2DEngine {
     this.state.health = Math.min(100, this.state.health + 45);
     gameAudio.playPickup('bandage');
     this.callbacks.onSubtitle('Wrapped wound with First Aid Bandage (+45 HP).');
+    this.pushHud(true);
+  }
+
+  shootGun() {
+    if (this.paused || this.ended) return;
+    if (this.state.gunAmmo <= 0) {
+      this.callbacks.onSubtitle('The firearm is empty. You had one shot.');
+      return;
+    }
+
+    this.state.gunAmmo = 0;
+    const dx = this.creaturePos.x - this.playerPos.x;
+    const dz = this.creaturePos.z - this.playerPos.z;
+    const distance = Math.hypot(dx, dz);
+    const targetAngle = Math.atan2(dz, dx);
+    const angleDelta = Math.atan2(
+      Math.sin(targetAngle - this.playerAngle),
+      Math.cos(targetAngle - this.playerAngle)
+    );
+    const hit = this.aiState !== 'DORMANT' &&
+      distance <= 24 &&
+      Math.abs(angleDelta) <= 0.13 &&
+      this.hasLineOfSight(this.playerPos.x, this.playerPos.z, this.creaturePos.x, this.creaturePos.z);
+
+    if (hit) {
+      this.ghostStunTimer = 10;
+      this.stunnedAiState = this.aiState;
+      this.aiState = 'STUNNED';
+      this.callbacks.onSubtitle('Direct hit! The ghost is stunned for 10 seconds.');
+    } else {
+      this.callbacks.onSubtitle('The shot missed. Your only round is spent.');
+    }
+    this.saveCheckpoint();
     this.pushHud(true);
   }
 
@@ -747,6 +784,11 @@ export class HorrorGame2DEngine {
   }
 
   updateCreatureAI(dt) {
+    if (this.ghostStunTimer > 0) {
+      this.ghostStunTimer = Math.max(0, this.ghostStunTimer - dt);
+      if (this.ghostStunTimer === 0) this.aiState = this.stunnedAiState;
+      return;
+    }
     if (this.aiState === 'DORMANT') {
       if (this.playerPos.z < 14) this.configureChapterAI(2);
       return;
@@ -1268,6 +1310,9 @@ export class HorrorGame2DEngine {
       fuseRestored: this.state.fuseRestored,
       puzzleSolved: this.state.puzzleSolved,
       aiState: this.aiState,
+      gunAmmo: this.state.gunAmmo,
+      ghostStunned: this.ghostStunTimer > 0,
+      ghostStunTimer: this.ghostStunTimer,
       creatureProximity: Math.max(0, Math.min(1, 1 - creatureDist / 16)),
       prompt: nearest ? nearest.getPrompt() : '',
       hurtFlash: this.hurtTimer > 0,
@@ -1310,6 +1355,8 @@ export class HorrorGame2DEngine {
       this.pushHud(true);
     } else if (e.code === 'KeyH') {
       this.useBandage();
+    } else if (e.code === 'KeyG') {
+      this.shootGun();
     }
   };
 

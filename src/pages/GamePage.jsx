@@ -5,6 +5,7 @@ import {
   Battery,
   BookOpen,
   Compass,
+  Crosshair,
   Eye,
   Flashlight,
   Heart,
@@ -59,6 +60,8 @@ export function GamePage() {
   );
   const [routeEnabled, setRouteEnabled] = useState(false);
   const mobileInputRef = useRef({ x: 0, y: 0, sprint: false });
+  const stickInputRef = useRef({ x: 0, y: 0 });
+  const runHeldRef = useRef(false);
   const stickThumbRef = useRef(null);
   const lookPointerRef = useRef(null);
 
@@ -81,6 +84,9 @@ export function GamePage() {
     prompt: '',
     hurtFlash: false,
     pointerLocked: false,
+    gunAmmo: 1,
+    ghostStunned: false,
+    ghostStunTimer: 0,
     playerPosition: { x: 0, z: 29.5 },
     routeTarget: null,
   });
@@ -112,10 +118,13 @@ export function GamePage() {
 
   const updateMobileInput = (patch) => {
     mobileInputRef.current = { ...mobileInputRef.current, ...patch };
+    const movement = runHeldRef.current
+      ? { x: stickInputRef.current.x, y: Math.max(stickInputRef.current.y, 1) }
+      : stickInputRef.current;
     engineRef.current?.setMobileInput(
-      mobileInputRef.current.x,
-      mobileInputRef.current.y,
-      mobileInputRef.current.sprint
+      movement.x,
+      movement.y,
+      runHeldRef.current
     );
   };
 
@@ -129,14 +138,16 @@ export function GamePage() {
       x /= length;
       y /= length;
     }
-    updateMobileInput({ x, y });
+    stickInputRef.current = { x, y };
+    updateMobileInput({});
     if (stickThumbRef.current) {
       stickThumbRef.current.style.transform = `translate(calc(-50% + ${x * radius}px), calc(-50% - ${y * radius}px))`;
     }
   };
 
   const releaseStick = () => {
-    updateMobileInput({ x: 0, y: 0 });
+    stickInputRef.current = { x: 0, y: 0 };
+    updateMobileInput({});
     if (stickThumbRef.current) stickThumbRef.current.style.transform = 'translate(-50%, -50%)';
   };
 
@@ -416,6 +427,11 @@ export function GamePage() {
                 <span>HUNTING</span>
               </div>
             )}
+            {hud.ghostStunned && (
+              <div className="hud-threat-badge is-stunned">
+                <span>GHOST STUNNED · {Math.ceil(hud.ghostStunTimer)}s</span>
+              </div>
+            )}
             {hud.isHiding && (
               <div className="hud-threat-badge is-hidden">
                 <Eye size={14} />
@@ -480,10 +496,21 @@ export function GamePage() {
                   onPointerDown={(event) => {
                     event.preventDefault();
                     event.currentTarget.setPointerCapture(event.pointerId);
-                    updateMobileInput({ sprint: true });
+                    runHeldRef.current = true;
+                    updateMobileInput({});
                   }}
-                  onPointerUp={() => updateMobileInput({ sprint: false })}
-                  onPointerCancel={() => updateMobileInput({ sprint: false })}
+                  onPointerUp={() => {
+                    runHeldRef.current = false;
+                    updateMobileInput({});
+                  }}
+                  onPointerCancel={() => {
+                    runHeldRef.current = false;
+                    updateMobileInput({});
+                  }}
+                  onLostPointerCapture={() => {
+                    runHeldRef.current = false;
+                    updateMobileInput({});
+                  }}
                   aria-label="Sprint"
                   title="Sprint"
                 >
@@ -504,11 +531,21 @@ export function GamePage() {
                   type="button"
                   className="mobile-control-button is-primary"
                   onClick={() => engineRef.current?.interact()}
-                  disabled={!hud.prompt}
                   aria-label="Interact"
                   title="Interact"
                 >
                   <Hand size={19} />
+                </button>
+                <button
+                  type="button"
+                  className="mobile-control-button mobile-fire-button"
+                  onClick={() => engineRef.current?.shootGun()}
+                  disabled={hud.gunAmmo <= 0}
+                  aria-label={`Fire one-shot gun, ${hud.gunAmmo} shot remaining`}
+                  title={`Fire (G) · ${hud.gunAmmo} shot remaining`}
+                >
+                  <Crosshair size={19} />
+                  <small>{hud.gunAmmo}</small>
                 </button>
                 <button
                   type="button"
@@ -571,6 +608,17 @@ export function GamePage() {
               >
                 [H] Bandage ({hud.bandages})
               </button>
+              {!isTouchDevice && (
+                <button
+                  type="button"
+                  className="hud-mini-btn"
+                  onClick={() => engineRef.current?.shootGun()}
+                  disabled={hud.gunAmmo <= 0}
+                  title="Aim at the ghost and fire once"
+                >
+                  [G] Shot ({hud.gunAmmo})
+                </button>
+              )}
               <span className="hud-stance-tag">
                 {hud.isHiding ? 'HIDING' : hud.isCrouching ? 'CROUCH' : 'STAND'}
               </span>
@@ -825,6 +873,7 @@ export function GamePage() {
                 <div><strong>F</strong> — Toggle Flashlight</div>
                 <div><strong>E</strong> — Interact / Open Doors / Hide in Wardrobes / Solve</div>
                 <div><strong>H</strong> — Use First Aid Bandage</div>
+                                <div><strong>G</strong> — Fire the one-shot gun</div>
                 <div><strong>V</strong> — Switch Camera Angle</div>
                 <div><strong>Esc</strong> — Pause & Settings</div>
               </div>

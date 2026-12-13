@@ -87,6 +87,7 @@ export class HorrorGameEngine {
       collectedPickups: [],
       hitsTaken: 0,
       playTimeSec: 0,
+      gunAmmo: 1,
     };
 
     // Player Transform & Camera
@@ -106,6 +107,8 @@ export class HorrorGameEngine {
     this.aiTarget = new THREE.Vector3(0, 0, -8);
     this.aiPatrolIndex = 0;
     this.aiSearchTimer = 0;
+    this.ghostStunTimer = 0;
+    this.stunnedAiState = 'PATROL';
     this.spottedWhileEntering = false;
     this.apparitionTimer = 0;
 
@@ -306,6 +309,7 @@ export class HorrorGameEngine {
       openDoors: this.state.openDoors,
       collectedPickups: this.state.collectedPickups,
       hitsTaken: this.state.hitsTaken,
+      gunAmmo: this.state.gunAmmo,
       playTimeSec: Math.round(this.state.playTimeSec),
       playerPos: { x: this.playerPos.x, z: this.playerPos.z, yaw: this.camYaw },
     });
@@ -445,6 +449,34 @@ export class HorrorGameEngine {
     this.state.health = Math.min(100, this.state.health + 45);
     gameAudio.playPickup('bandage');
     this.callbacks.onSubtitle('Wrapped wound with First Aid Bandage (+45 HP).');
+    this.pushHud(true);
+  }
+
+  shootGun() {
+    if (this.paused || this.ended) return;
+    if (this.state.gunAmmo <= 0) {
+      this.callbacks.onSubtitle('The firearm is empty. You had one shot.');
+      return;
+    }
+
+    this.state.gunAmmo = 0;
+    this.camera.updateMatrixWorld(true);
+    this.creature.root.updateMatrixWorld(true);
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
+    const hit = this.creature.root.visible && raycaster
+      .intersectObject(this.creature.root, true)
+      .some((intersection) => intersection.distance <= 28);
+
+    if (hit) {
+      this.ghostStunTimer = 10;
+      this.stunnedAiState = this.aiState;
+      this.aiState = 'STUNNED';
+      this.callbacks.onSubtitle('Direct hit! The ghost is stunned for 10 seconds.');
+    } else {
+      this.callbacks.onSubtitle('The shot missed. Your only round is spent.');
+    }
+    this.saveCheckpoint();
     this.pushHud(true);
   }
 
@@ -759,6 +791,11 @@ export class HorrorGameEngine {
   }
 
   updateCreatureAI(dt) {
+    if (this.ghostStunTimer > 0) {
+      this.ghostStunTimer = Math.max(0, this.ghostStunTimer - dt);
+      if (this.ghostStunTimer === 0) this.aiState = this.stunnedAiState;
+      return;
+    }
     if (this.aiState === 'DORMANT') {
       // Trigger apparition once player walks past courtyard gate or into foyer
       if (this.playerPos.z < 14) {
@@ -1208,6 +1245,9 @@ export class HorrorGameEngine {
       fuseRestored: this.state.fuseRestored,
       puzzleSolved: this.state.puzzleSolved,
       aiState: this.aiState,
+      gunAmmo: this.state.gunAmmo,
+      ghostStunned: this.ghostStunTimer > 0,
+      ghostStunTimer: this.ghostStunTimer,
       creatureProximity: Math.max(0, Math.min(1, 1 - creatureDist / 16)),
       prompt: nearest ? nearest.getPrompt() : '',
       hurtFlash: this.hurtTimer > 0,
@@ -1253,6 +1293,8 @@ export class HorrorGameEngine {
       this.pushHud(true);
     } else if (e.code === 'KeyH') {
       this.useBandage();
+    } else if (e.code === 'KeyG') {
+      this.shootGun();
     } else if (e.code === 'KeyV') {
       const nextMode = this.settings.cameraMode === 'shoulder' ? 'wide' : 'shoulder';
       this.applySettings({ cameraMode: nextMode });

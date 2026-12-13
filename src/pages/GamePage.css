@@ -150,6 +150,12 @@ body.in-active-gameplay:after {
   color: #e8e8ec;
 }
 
+.hud-threat-badge.is-stunned {
+  background: rgba(20, 91, 87, 0.85);
+  border: 1px solid #56d6c6;
+  color: #e8fffb;
+}
+
 .hud-action-chip {
   padding: 7px 12px;
   background: rgba(8, 9, 12, 0.85);
@@ -943,6 +949,7 @@ body.in-active-gameplay:after {
 }
 
 .mobile-control-button {
+  position: relative;
   width: 54px;
   height: 54px;
   display: grid;
@@ -953,6 +960,15 @@ body.in-active-gameplay:after {
   color: #e8e8ec;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-fire-button small {
+  position: absolute;
+  right: 7px;
+  bottom: 5px;
+  min-width: 14px;
+  color: #e2a04a;
+  font: 600 10px var(--mono, monospace);
 }
 
 .mobile-control-button.is-active {
