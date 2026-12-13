@@ -182,11 +182,22 @@ export function GamePage() {
     return () => {
       if (subtitleTimerRef.current) window.clearTimeout(subtitleTimerRef.current);
       destroyEngine();
+      window.screen.orientation?.unlock?.();
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
     };
   }, [destroyEngine]);
 
   const launchSession = useCallback(
     ({ initialSave = null, startChapter = 1, modeOverride = null }) => {
+      if (isTouchDevice) {
+        const gameRoot = mountRef.current?.parentElement;
+        const fullscreenRequest = gameRoot?.requestFullscreen?.();
+        fullscreenRequest
+          ?.then(() => window.screen.orientation?.lock?.('landscape'))
+          ?.catch(() => {});
+      }
       const activeMode = modeOverride || gameMode;
       if (modeOverride) setGameMode(modeOverride);
       destroyEngine();
@@ -251,7 +262,7 @@ export function GamePage() {
       setScreen('playing');
       setSavedProgress(loadSavedProgress());
     },
-    [destroyEngine, gameMode, settings, showChapterBanner, showSubtitle]
+    [destroyEngine, gameMode, isTouchDevice, settings, showChapterBanner, showSubtitle]
   );
 
   const updateSetting = (key, value) => {
@@ -296,6 +307,10 @@ export function GamePage() {
 
   const quitToMenu = () => {
     destroyEngine();
+    window.screen.orientation?.unlock?.();
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    }
     setSavedProgress(loadSavedProgress());
     setSettingsOpen(false);
     setScreen('menu');
