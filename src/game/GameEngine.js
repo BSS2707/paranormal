@@ -6,6 +6,7 @@ import {
   RUNE_SYMBOLS,
   TARGET_RUNE_SEQUENCE,
   TRUTH_FRAGMENTS,
+  getObjectiveRouteTarget,
   saveGameProgress,
 } from './gameData.js';
 import { gameAudio } from './gameAudio.js';
@@ -116,6 +117,7 @@ export class HorrorGameEngine {
 
     // Input Tracking
     this.keysDown = new Set();
+    this.mobileInput = { x: 0, y: 0, sprint: false };
     this.pointerLocked = false;
     this.mouseDragging = false;
     this.lastMouse = { x: 0, y: 0 };
@@ -178,8 +180,21 @@ export class HorrorGameEngine {
     }
   }
 
+  setMobileInput(x, y, sprint = false) {
+    this.mobileInput = { x, y, sprint };
+  }
+
+  setMobileLook(dx, dy) {
+    if (this.paused || this.ended) return;
+    const sensitivity = 0.004 * (this.settings.mouseSensitivity || 1);
+    const ySign = this.settings.invertY ? -1 : 1;
+    this.camYaw -= dx * sensitivity;
+    this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * sensitivity * ySign, -0.55, 0.72);
+  }
+
   requestPointerLock() {
     if (this.paused || this.ended) return;
+    if (window.matchMedia('(pointer: coarse)').matches) return;
     try {
       this.renderer.domElement.requestPointerLock?.();
     } catch {
@@ -925,6 +940,8 @@ export class HorrorGameEngine {
       if (this.keysDown.has('KeyS') || this.keysDown.has('ArrowDown')) moveF -= 1;
       if (this.keysDown.has('KeyD') || this.keysDown.has('ArrowRight')) moveR += 1;
       if (this.keysDown.has('KeyA') || this.keysDown.has('ArrowLeft')) moveR -= 1;
+      moveF += this.mobileInput.y;
+      moveR += this.mobileInput.x;
     }
 
     const isMoving = moveF !== 0 || moveR !== 0;
@@ -932,7 +949,8 @@ export class HorrorGameEngine {
       this.keysDown.has('ShiftLeft') ||
       this.keysDown.has('ShiftRight') ||
       this.keysDown.has('ControlLeft') ||
-      this.keysDown.has('ControlRight');
+      this.keysDown.has('ControlRight') ||
+      this.mobileInput.sprint;
     const wantsSprint =
       fastKeyHeld &&
       isMoving &&
@@ -1194,6 +1212,8 @@ export class HorrorGameEngine {
       prompt: nearest ? nearest.getPrompt() : '',
       hurtFlash: this.hurtTimer > 0,
       pointerLocked: this.pointerLocked,
+      playerPosition: { x: this.playerPos.x, z: this.playerPos.z },
+      routeTarget: getObjectiveRouteTarget(this.state),
       force,
     });
   }

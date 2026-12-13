@@ -272,6 +272,43 @@ export const AI_WAYPOINTS = [
   { id: 'sanctum_center', x: 0, z: -28.0, neighbors: ['sanctum_entry'] },
 ];
 
+export function getObjectiveRouteTarget(state) {
+  if (state.chapter === 1) {
+    return state.keys.includes('brass_key')
+      ? { x: 0, z: 14, label: 'Mansion Front Door' }
+      : { x: 8.5, z: 23.6, label: 'Old Brass Key' };
+  }
+  if (state.chapter === 2) {
+    return state.fuseRestored
+      ? { x: -14.3, z: 5.4, label: 'Silver Study Key' }
+      : { x: 7.5, z: 2.5, label: 'Foyer Fuse Box' };
+  }
+  if (state.chapter === 3) {
+    if (!state.keys.includes('silver_key')) {
+      return { x: -14.3, z: 5.4, label: 'Silver Study Key' };
+    }
+    if (!state.puzzleSolved) {
+      const pillarX = [-18.5, -15, -11.5];
+      const pillarIndex = (state.pillarSymbols || []).findIndex(
+        (symbolIndex, index) => symbolIndex !== [0, 1, 2][index]
+      );
+      const index = pillarIndex < 0 ? 0 : pillarIndex;
+      return { x: pillarX[index], z: -12.5, label: `Ritual Pillar ${index + 1}` };
+    }
+    return { x: -15, z: -14.6, label: 'Master Sanctum Key' };
+  }
+  if (state.chapter === 4) {
+    return { x: 0, z: -16, label: 'Sanctum Descent Door' };
+  }
+  if ((state.fragments || []).length >= 3) {
+    return { x: 0, z: -33.2, label: 'Cursed Mirror Altar' };
+  }
+  const nextFragment = TRUTH_FRAGMENTS.find((fragment) => !(state.fragments || []).includes(fragment.id));
+  return nextFragment
+    ? { x: nextFragment.x, z: nextFragment.z, label: nextFragment.name }
+    : { x: 0, z: -40.5, label: 'North Escape Gate' };
+}
+
 export function loadSavedProgress() {
   try {
     const raw = localStorage.getItem(SAVE_STORAGE_KEY);

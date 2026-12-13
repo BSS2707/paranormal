@@ -5,7 +5,10 @@ import { useHorror } from '../context/HorrorContext.jsx';
 // Verified place-wise Hindi / regional documentary YouTube video IDs (not Top-10 compilations)
 const LOCATION_YOUTUBE_IDS = {
   'bhangarh-fort': 'baVgH8YuUuE',
-  'kuldhara-village': 'ms03Zeqy7yA',
+  'kuldhara-village': [
+    { id: 'ms03Zeqy7yA', label: 'Kuldhara Documentary' },
+    { id: 'TiJKbO6Nbkc', label: 'Reality of Kuldhara Village | Horror Story Explained' },
+  ],
   'shaniwar-wada': 'iZx3nBF8q5U',
   'agrasen-ki-baoli': 'DnJkUUv8bc0',
   'dow-hill': 'eYjsdYEkw_g',

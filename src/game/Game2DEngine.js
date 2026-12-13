@@ -8,6 +8,7 @@ import {
   TRUTH_FRAGMENTS,
   WALL_SPECS,
   WARDROBE_SPOTS,
+  getObjectiveRouteTarget,
   saveGameProgress,
 } from './gameData.js';
 import { gameAudio } from './gameAudio.js';
@@ -280,6 +281,7 @@ export class HorrorGame2DEngine {
     this.elapsed = 0;
 
     this.keysDown = new Set();
+    this.mobileInput = { x: 0, y: 0, sprint: false };
     this.mouseScreen = { x: 0, y: 0 };
     this.mouseMoved = false;
 
@@ -314,6 +316,16 @@ export class HorrorGame2DEngine {
 
   requestPointerLock() {
     // 2D mode uses free mouse cursor aim
+  }
+
+  setMobileInput(x, y, sprint = false) {
+    this.mobileInput = { x, y, sprint };
+  }
+
+  setMobileLook(dx, dy) {
+    this.mouseScreen.x = Math.max(0, Math.min(this.canvas.width, this.mouseScreen.x + dx));
+    this.mouseScreen.y = Math.max(0, Math.min(this.canvas.height, this.mouseScreen.y + dy));
+    this.mouseMoved = true;
   }
 
   startChapter(chapterNum, saveCheckpoint = true) {
@@ -864,6 +876,8 @@ export class HorrorGame2DEngine {
       if (this.keysDown.has('KeyS') || this.keysDown.has('ArrowDown')) mz += 1;
       if (this.keysDown.has('KeyD') || this.keysDown.has('ArrowRight')) mx += 1;
       if (this.keysDown.has('KeyA') || this.keysDown.has('ArrowLeft')) mx -= 1;
+      mx += this.mobileInput.x;
+      mz -= this.mobileInput.y;
     }
 
     const isMoving = mx !== 0 || mz !== 0;
@@ -871,7 +885,8 @@ export class HorrorGame2DEngine {
       this.keysDown.has('ShiftLeft') ||
       this.keysDown.has('ShiftRight') ||
       this.keysDown.has('ControlLeft') ||
-      this.keysDown.has('ControlRight');
+      this.keysDown.has('ControlRight') ||
+      this.mobileInput.sprint;
     const wantsSprint =
       fastKeyHeld &&
       isMoving &&
@@ -1257,6 +1272,8 @@ export class HorrorGame2DEngine {
       prompt: nearest ? nearest.getPrompt() : '',
       hurtFlash: this.hurtTimer > 0,
       pointerLocked: true, // 2D mode never prompts for pointer lock
+      playerPosition: { x: this.playerPos.x, z: this.playerPos.z },
+      routeTarget: getObjectiveRouteTarget(this.state),
       force,
     });
   }

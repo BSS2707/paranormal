@@ -8,6 +8,8 @@ import {
   Eye,
   Flashlight,
   Heart,
+  Hand,
+  Navigation,
   KeyRound,
   Pause,
   Play,
@@ -52,6 +54,13 @@ export function GamePage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
   const [chapterSelectOpen, setChapterSelectOpen] = useState(false);
+  const [isTouchDevice] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+  );
+  const [routeEnabled, setRouteEnabled] = useState(false);
+  const mobileInputRef = useRef({ x: 0, y: 0, sprint: false });
+  const stickThumbRef = useRef(null);
+  const lookPointerRef = useRef(null);
 
   const [hud, setHud] = useState({
     chapter: 1,
@@ -72,6 +81,8 @@ export function GamePage() {
     prompt: '',
     hurtFlash: false,
     pointerLocked: false,
+    playerPosition: { x: 0, z: 29.5 },
+    routeTarget: null,
   });
 
   const [subtitle, setSubtitle] = useState('');
@@ -98,6 +109,60 @@ export function GamePage() {
     if (subtitleTimerRef.current) window.clearTimeout(subtitleTimerRef.current);
     subtitleTimerRef.current = window.setTimeout(() => setSubtitle(''), 4400);
   }, []);
+
+  const updateMobileInput = (patch) => {
+    mobileInputRef.current = { ...mobileInputRef.current, ...patch };
+    engineRef.current?.setMobileInput(
+      mobileInputRef.current.x,
+      mobileInputRef.current.y,
+      mobileInputRef.current.sprint
+    );
+  };
+
+  const handleStickMove = (event) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const radius = bounds.width * 0.34;
+    let x = (event.clientX - (bounds.left + bounds.width / 2)) / radius;
+    let y = ((bounds.top + bounds.height / 2) - event.clientY) / radius;
+    const length = Math.hypot(x, y);
+    if (length > 1) {
+      x /= length;
+      y /= length;
+    }
+    updateMobileInput({ x, y });
+    if (stickThumbRef.current) {
+      stickThumbRef.current.style.transform = `translate(calc(-50% + ${x * radius}px), calc(-50% - ${y * radius}px))`;
+    }
+  };
+
+  const releaseStick = () => {
+    updateMobileInput({ x: 0, y: 0 });
+    if (stickThumbRef.current) stickThumbRef.current.style.transform = 'translate(-50%, -50%)';
+  };
+
+  const handleLookStart = (event) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    lookPointerRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+
+  const handleLookMove = (event) => {
+    if (lookPointerRef.current?.id !== event.pointerId) return;
+    event.preventDefault();
+    const dx = event.clientX - lookPointerRef.current.x;
+    const dy = event.clientY - lookPointerRef.current.y;
+    lookPointerRef.current = { ...lookPointerRef.current, x: event.clientX, y: event.clientY };
+    engineRef.current?.setMobileLook(dx, dy);
+  };
+
+  const finishLook = () => {
+    lookPointerRef.current = null;
+  };
+
+  const routeDx = (hud.routeTarget?.x ?? 0) - (hud.playerPosition?.x ?? 0);
+  const routeDz = (hud.routeTarget?.z ?? 0) - (hud.playerPosition?.z ?? 0);
+  const routeDistance = Math.round(Math.hypot(routeDx, routeDz));
+  const routeAngle = Math.atan2(routeDx, -routeDz) * (180 / Math.PI);
 
   const showChapterBanner = useCallback((ch) => {
     setChapterBanner(ch);
@@ -279,6 +344,19 @@ export function GamePage() {
         <>
           {hud.isHiding && <div className="wardrobe-slats-overlay" aria-hidden="true" />}
 
+          {isTouchDevice && (
+            <div
+              className="mobile-look-zone"
+              onPointerDown={handleLookStart}
+              onPointerMove={handleLookMove}
+              onPointerUp={finishLook}
+              onPointerCancel={finishLook}
+              aria-label="Touch to look around"
+            >
+              <Eye size={18} aria-hidden="true" />
+            </div>
+          )}
+
           <div
             className="proximity-danger-vignette"
             style={{
@@ -290,6 +368,14 @@ export function GamePage() {
             }}
             aria-hidden="true"
           />
+
+          {isTouchDevice && routeEnabled && hud.routeTarget && (
+            <div className="mobile-route-indicator" role="status">
+              <Navigation size={17} style={{ transform: `rotate(${routeAngle}deg)` }} />
+              <span>{hud.routeTarget.label}</span>
+              <strong>{routeDistance} m</strong>
+            </div>
+          )}
 
           {/* Top Left: Chapter & Objective */}
           <div className="game-hud-top-left">
@@ -321,7 +407,7 @@ export function GamePage() {
                 <span>HIDDEN</span>
               </div>
             )}
-            {!hud.pointerLocked && (
+            {!isTouchDevice && !hud.pointerLocked && (
               <button
                 type="button"
                 className="hud-action-chip"
@@ -355,6 +441,82 @@ export function GamePage() {
               </button>
             )}
           </div>
+
+          {isTouchDevice && (
+            <div className="mobile-game-controls">
+              <div className="mobile-move-controls">
+                <div
+                  className="mobile-joystick"
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    handleStickMove(event);
+                  }}
+                  onPointerMove={handleStickMove}
+                  onPointerUp={releaseStick}
+                  onPointerCancel={releaseStick}
+                  aria-label="Movement joystick"
+                >
+                  <span className="mobile-joystick-thumb" ref={stickThumbRef} />
+                </div>
+                <button
+                  type="button"
+                  className="mobile-control-button mobile-sprint-button"
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    updateMobileInput({ sprint: true });
+                  }}
+                  onPointerUp={() => updateMobileInput({ sprint: false })}
+                  onPointerCancel={() => updateMobileInput({ sprint: false })}
+                  aria-label="Sprint"
+                  title="Sprint"
+                >
+                  <span>RUN</span>
+                </button>
+              </div>
+              <div className="mobile-action-controls">
+                <button
+                  type="button"
+                  className={`mobile-control-button ${routeEnabled ? 'is-active' : ''}`}
+                  onClick={() => setRouteEnabled((enabled) => !enabled)}
+                  aria-label={routeEnabled ? 'Hide objective route' : 'Show objective route'}
+                  title="Objective route"
+                >
+                  <Navigation size={19} />
+                </button>
+                <button
+                  type="button"
+                  className="mobile-control-button is-primary"
+                  onClick={() => engineRef.current?.interact()}
+                  disabled={!hud.prompt}
+                  aria-label="Interact"
+                  title="Interact"
+                >
+                  <Hand size={19} />
+                </button>
+                <button
+                  type="button"
+                  className={`mobile-control-button ${hud.flashlightOn ? 'is-active' : ''}`}
+                  onClick={() => engineRef.current?.toggleFlashlight()}
+                  aria-label="Toggle flashlight"
+                  title="Flashlight"
+                >
+                  <Flashlight size={19} />
+                </button>
+                <button
+                  type="button"
+                  className="mobile-control-button"
+                  onClick={() => engineRef.current?.useBandage()}
+                  disabled={hud.bandages <= 0 || hud.health >= 100}
+                  aria-label="Use bandage"
+                  title="Use bandage"
+                >
+                  <Heart size={19} />
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Subtitle / Story Whisper */}
           {subtitle && (
